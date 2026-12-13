@@ -1,4 +1,5 @@
 'use strict'
+const APP_VERSION='V0.6.3'
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)],main=$('main'),dlg=$('dialog')
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),btn=(a,t,c='')=>'<button class="'+c+'" data-a="'+esc(a)+'">'+t+'</button>',go=(a,t)=>btn(a,t,'primary'),card=s=>'<section class="card">'+s+'</section>',row=(...items)=>'<div class="row">'+items.map(x=>String(x).startsWith('<')?x:'<span>'+esc(x)+'</span>').join(' ')+'</div>',bar=(x,n)=>'<div class="bar"><i style="width:'+Math.max(0,Math.min(100,100*x/(n||1)))+'%"></i></div>',chip=s=>'<span class="chip">'+esc(s)+'</span>',fold=(t,h,on=false)=>'<details '+(on?'open':'')+'><summary>'+t+'</summary>'+h+'</details>',field=(id,t,v,type='text')=>'<label>'+t+'<input id="'+id+'" type="'+type+'" value="'+esc(v)+'"></label>',sel=(id,t,arr,v='')=>'<label>'+t+'<select id="'+id+'">'+arr.map(x=>'<option '+(x===v?'selected':'')+'>'+esc(x)+'</option>').join('')+'</select></label>',val=id=>$('#'+id)?.value?.trim()||'',num=(id,def=1,max=9999)=>Math.max(1,Math.min(max,Math.floor(+val(id)||def))),pct=(a,b)=>b?Math.round(100*a/b)+'%':'—',sum=a=>a.reduce((x,y)=>x+y,0),unique=a=>[...new Set(a)],day=(t=Date.now())=>{let d=new Date(t);return new Date(t-d.getTimezoneOffset()*60000).toISOString().slice(0,10)},ago=n=>day(Date.now()-n*864e5),shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 let db,B,Q,bank,S,run,tab='home',busy=false,reg,msgTimer,lastTest=0,activeFilter='',lock=false
@@ -33,7 +34,7 @@ async function init(){
  if(key)return unlock(key)
  gate()
 }
-function gate(){main.innerHTML='<div class="center"><img src="icon.png"><h1>大空计划</h1><small>SKY PROJECT　/　杭州 · 中学</small><p>每一次坚持，都在点燃未来。</p></div>'+card('<h3>解锁离线题库</h3><p class="muted">4 部分　·　20 章　·　71 节<br>请先在 Safari 中添加到主屏幕，再从桌面打开。</p>'+field('pass','题库密码','','password')+go('unlock','解锁并记住此设备')+'<small id="notice">解密在本机完成。首次使用需联网下载。</small>')}
+function gate(){main.innerHTML='<div class="center"><img src="icon.png"><h1>大空计划</h1><small>SKY PROJECT · '+APP_VERSION+'　/　杭州 · 中学</small><p>每一次坚持，都在点燃未来。</p></div>'+card('<h3>解锁离线题库</h3><p class="muted">4 部分　·　20 章　·　71 节<br>请先在 Safari 中添加到主屏幕，再从桌面打开。</p>'+field('pass','题库密码','','password')+go('unlock','解锁并记住此设备')+'<small id="notice">解密在本机完成。首次使用需联网下载。</small>')}
 function unsupported62(q){
  return /教案五性|教案.{0,8}五性|五性.{0,8}教案/.test(q.k+' '+q.t)||(/教案|备课/.test(q.t)&&q.o.filter(o=>/^(科学性|教育性|主体性|经济性|实用性)$/.test(o)).length>=2)
 }
@@ -82,7 +83,7 @@ async function unlock(key){
   if(!cfg.url||cfg.url.replace(/^https:/,'http:').replace(/\/(?:v1(?:\/messages)?\/?)?$/,'')===B.altBase)cfg.url=B.altBase
   cfg.ver6=true;await put('cfg',cfg)
  }
- await snapshot();home();checkMain();if(imported)tell("V0.6 台账已就绪 · "+imported+" 天学习参考")
+ await snapshot();home();checkMain();if(imported)tell(APP_VERSION+" 台账已就绪 · "+imported+" 天学习参考")
  }catch(e){gate();$('#notice').textContent='无法解锁，请检查密码、网络和浏览器版本。'+e.message}
 }
 const tabs={home:'首页',practice:'练习',review:'复习',stats:'统计',me:'我的'},paths=['M3 10 12 3 21 10V21H15V14H9V21H3Z','M3 4Q8 3 12 6Q16 3 21 4V20Q16 19 12 21Q8 19 3 20Z M12 6V21','M4 10A8 8 0 1 1 5 17 M4 4V10H10 M12 7V12L15 14','M4 20V12H7V20Z M11 20V4H14V20Z M18 20V8H21V20Z','M12 12A4 4 0 1 0 12 4A4 4 0 1 0 12 12M4 21C4 12 20 12 20 21Z']
@@ -592,7 +593,7 @@ function list(kind,query=''){
 async function me(){
  let days=await get('days')||[],n=new Date().getDate(),p=mastery(),xs=S.log,sz=await navigator.storage?.estimate?.(),flames=['大空 · 综合','岚 · 攻坚','雨 · 稳定','晴 · 活跃','雷 · 坚持','云 · 自学','雾 · 辨析']
  let badges=[xs.length>=1000,xs.some(l=>l.ok&&Q.get(l.id)?.d===2),S.last?.length>=20&&S.last.filter(x=>right(Q.get(x.id),x.a)).length/S.last.length>=.95,xs.length>0,streak()>=7,B.books.some((_,j)=>{let d=attempted();return bank.filter(q=>sec(q).b===j).every(q=>d.has(q.id))}),p.filter(r=>r.done).length>=100]
- page('me','<h1>我的大空</h1>'+card('Lv. '+(Math.floor(xs.length/50)+1)+'　·　'+xs.length*10+' EXP'+bar(xs.length%50,50)+'<div class="grid">'+flames.map((x,i)=>'<div style="opacity:'+(badges[i]?1:.54)+'"><span style="color:'+['#ff8c36','#ed5662','#588ffd','#dfa718','#42bf94','#b377f7','#44aadb'][i]+'">◆</span> '+x+' '+(badges[i]?'✓':'')+'</div>').join('')+'</div><small>依次达成千题、答对难题、20 题以上正确率达 95%、首次答题、连续七天、刷完一本、掌握百题。</small>')+fold('学习日历 · '+day().slice(0,7),'<div class="cal">'+[...'一二三四五六日'].map(x=>'<b>'+x+'</b>').join('')+'<i></i>'.repeat((new Date(day().slice(0,8)+'01T12:00').getDay()+6)%7)+Array.from({length:n},(_,i)=>'<span class="'+(xs.some(l=>l.date===ago(n-i-1))?'dot':'')+'">'+(i+1)+'</span>').join('')+'</div>',true)+'<div class="grid">'+[['stars','收藏与存疑'],['notes','学习笔记'],['history','答题历史'],['flags','纠错记录'],['goal','每日目标'],['config','AI 服务']].map(([k,v])=>btn(k,v)).join('')+'</div>'+card('当前模型 · '+esc(cfg.alt?cfg.other:cfg.model||'MiniMax-M3.1-Flash')+sel('appearance','主题',theme,localStorage.theme)+'<label><input type="checkbox" id="manual" '+(S.manual?'checked':'')+'>单选、判断也手动提交</label><label><input type="checkbox" id="swipe" '+(S.swipe!==false?'checked':'')+'>左右滑动切题</label>')+btn('archive4','台账与迁移报告','wide')+fold('存储与备份',('<p>站点占用约 '+((sz?.usage||0)/1048576).toFixed(2)+' MB<br>上次备份提醒基准日 '+S.backup+'</p><small>备份含学习记录、笔记和 AI 对话，不含密钥。请保存到“文件”。</small>')+go('backup','导出压缩备份')+btn('restore','从文件恢复','wide')+btn('roll','恢复更新前的学习记录','wide')+'<input id="file" type="file" hidden><h3>最近 7 个学习日快照</h3>'+days.reverse().map(d=>btn('snap:'+d,d,'wide')).join(''),true)+btn('update','检查网页更新','wide')+btn('lock','锁定题库 · 下次输入密码','wide')+'<small>SKY PROJECT · V0.6　'+bank.length+' 道练习</small>')
+ page('me','<h1>我的大空 <small style="font-size:14px">'+APP_VERSION+'</small></h1>'+card('Lv. '+(Math.floor(xs.length/50)+1)+'　·　'+xs.length*10+' EXP'+bar(xs.length%50,50)+'<div class="grid">'+flames.map((x,i)=>'<div style="opacity:'+(badges[i]?1:.54)+'"><span style="color:'+['#ff8c36','#ed5662','#588ffd','#dfa718','#42bf94','#b377f7','#44aadb'][i]+'">◆</span> '+x+' '+(badges[i]?'✓':'')+'</div>').join('')+'</div><small>依次达成千题、答对难题、20 题以上正确率达 95%、首次答题、连续七天、刷完一本、掌握百题。</small>')+fold('学习日历 · '+day().slice(0,7),'<div class="cal">'+[...'一二三四五六日'].map(x=>'<b>'+x+'</b>').join('')+'<i></i>'.repeat((new Date(day().slice(0,8)+'01T12:00').getDay()+6)%7)+Array.from({length:n},(_,i)=>'<span class="'+(xs.some(l=>l.date===ago(n-i-1))?'dot':'')+'">'+(i+1)+'</span>').join('')+'</div>',true)+'<div class="grid">'+[['stars','收藏与存疑'],['notes','学习笔记'],['history','答题历史'],['flags','纠错记录'],['goal','每日目标'],['config','AI 服务']].map(([k,v])=>btn(k,v)).join('')+'</div>'+card('当前模型 · '+esc(cfg.alt?cfg.other:cfg.model||'MiniMax-M3.1-Flash')+sel('appearance','主题',theme,localStorage.theme)+'<label><input type="checkbox" id="manual" '+(S.manual?'checked':'')+'>单选、判断也手动提交</label><label><input type="checkbox" id="swipe" '+(S.swipe!==false?'checked':'')+'>左右滑动切题</label>')+btn('archive4','台账与迁移报告','wide')+fold('存储与备份',('<p>站点占用约 '+((sz?.usage||0)/1048576).toFixed(2)+' MB<br>上次备份提醒基准日 '+S.backup+'</p><small>备份含学习记录、笔记和 AI 对话，不含密钥。请保存到“文件”。</small>')+go('backup','导出压缩备份')+btn('restore','从文件恢复','wide')+btn('roll','恢复更新前的学习记录','wide')+'<input id="file" type="file" hidden><h3>最近 7 个学习日快照</h3>'+days.reverse().map(d=>btn('snap:'+d,d,'wide')).join(''),true)+btn('update','检查网页更新','wide')+btn('lock','锁定题库 · 下次输入密码','wide')+'<small>当前版本 '+APP_VERSION+'　'+bank.length+' 道练习</small>')
 }
 async function backup(){
  let data=await stream(JSON.stringify(S)),a=document.createElement('a')
@@ -700,7 +701,7 @@ async function act(cmd){
  case 'restore':$('#file').click();break
  case 'snap':await restore(new Blob([await get('snap'+id)]),true);break
  case 'lock':await del('key');location.reload();break
- case 'update':if(!reg)return tell('离线服务尚未就绪');await reg.update();if(reg.waiting)upgrade();else tell('正在检查，下载完成后会提示');break
+ case 'update':if(!reg)return tell('离线服务尚未就绪');await reg.update();if(reg.waiting)upgrade();else tell(reg.installing?'正在下载新版，完成后会提示':'当前版本 '+APP_VERSION+' · 已是最新版本');break
  case 'upgrade':await put('preUpdate',await stream(JSON.stringify(S)));await snapshot();await save();reg.waiting?.postMessage('activate');break
  }
 }
@@ -1249,7 +1250,13 @@ function analytics4(n){
 }
 
 
-function upgrade(){if(S&&!run&&!working&&!dlg.open)modal('发现新版本','<p>0.6.2 · 支持键盘听写与网页连续录音，撤下两道依据不足的仿题。学习记录保留，建议先导出。</p>'+btn('backup','导出备份')+go('upgrade','确认更新'))}
+function upgrade(){
+ if(!S||run||working||dlg.open||!reg?.waiting)return
+ modal('发现新版本','<p>当前版本 '+APP_VERSION+'</p><p id="nextVersion">新版本已下载，确认后生效。</p><small>学习记录保留，建议先导出。</small>'+btn('backup','导出备份')+go('upgrade','确认更新'))
+ const el=$('#nextVersion'),channel=new MessageChannel()
+ channel.port1.onmessage=e=>{if(/^V[0-9]+[.][0-9]+[.][0-9]+$/.test(e.data))el.textContent='可更新至 '+e.data;channel.port1.close()}
+ reg.waiting.postMessage('version',[channel.port2])
+}
 if('serviceWorker'in navigator){
  let had=!!navigator.serviceWorker.controller
  navigator.serviceWorker.oncontrollerchange=()=>{if(had)location.reload()}
