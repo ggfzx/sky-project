@@ -46,8 +46,10 @@ async function unlock(key){
  B=await decode(index);B.pages={};B.qs=[]
  for(let i=0;i<4;i++){let part=await decode(await load('book'+i));Object.assign(B.pages,part.pages);B.qs.push(...part.qs)}
  S=await get('state')||fresh();run=S.run||null;rebuild()
+ const imported=seedStudy(S)
+ if(imported)await save()
  if(S.last)S.last=S.last.filter(x=>Q.has(x.id));if(run?.items.some(x=>!Q.has(x.id)))run=null
- await put('key',key);cfg=await get('cfg')||{};await snapshot();home();checkMain()
+ await put('key',key);cfg=await get('cfg')||{};await snapshot();home();checkMain();if(imported)tell("已导入 "+imported+" 天学习参考 · 首页可查看")
  }catch(e){gate();$('#notice').textContent='无法解锁，请检查密码、网络和浏览器版本。'+e.message}
 }
 const tabs={home:'首页',practice:'练习',review:'复习',stats:'统计',me:'我的'},paths=['M3 10 12 3 21 10V21H15V14H9V21H3Z','M3 4Q8 3 12 6Q16 3 21 4V20Q16 19 12 21Q8 19 3 20Z M12 6V21','M4 10A8 8 0 1 1 5 17 M4 4V10H10 M12 7V12L15 14','M4 20V12H7V20Z M11 20V4H14V20Z M18 20V8H21V20Z','M12 12A4 4 0 1 0 12 4A4 4 0 1 0 12 12M4 21C4 12 20 12 20 21Z']
@@ -80,10 +82,24 @@ function showRecent(){
 function progress(){let a=daily();return card(row('<h3>今日任务</h3>',btn('goal','调整目标 ›','chip'))+'<div class="grid three">'+['新题','复习','分钟'].map((n,i)=>'<div><small>'+n+'</small><div><strong class="num" style="display:inline">'+a[i]+'</strong> / '+S.goal[i]+'</div>'+bar(a[i],S.goal[i])+'</div>').join('')+'</div><small>'+(sum(a.slice(0,2))?'今天已完成 '+(a[0]+a[1])+' 道，每次回顾都算数。':'今天从一道题开始，慢慢找到节奏。')+'</small>')}
 function streak(){let days=new Set(S.log.map(l=>l.date)),n=0,i=days.has(day())?0:1;while(days.has(ago(i++)))n++;return n}
 let staged=null
+const studyPrompt="请根据我和你当天实际学习的内容，生成可直接导入“大空计划”的 UTF-8 JSON 文件，命名为 YYYY-MM-DD.json。不能生成文件时只返回完整 JSON，不加注释或 Markdown。不要把下面的示例当作我的学习经历。\n\n- 每日一份。version 固定为数字 1，date 为实际学习日期 YYYY-MM-DD。当天多次学习请合并成完整一份。\n- topics 是 1 至 50 个独立知识点。不要凭空补充进度、错题、教材页码或掌握情况。没有可总结的内容时说明原因，不要捏造记录。\n- section 从末尾目录逐字选择节名，不带章号，不能确定时填空字符串。point 用教材中的具体概念，最多 60 字。summary 用自己的话概括，最多 500 字。\n- mastery 可选 易混、需复习、已掌握、未评估。没有证据时填未评估。confusion 只写实际混淆点，example 可写简短例子，各最多 300 字，不适用填空字符串。\n- 不包含个人信息、密钥、完整对话或成段教材原文。\n\n格式示例\n\n```json\n{\n  \"version\": 1,\n  \"date\": \"2026-12-13\",\n  \"topics\": [\n    {\n      \"section\": \"行为主义学习理论\",\n      \"point\": \"负强化\",\n      \"mastery\": \"易混\",\n      \"summary\": \"移除厌恶刺激后，目标行为发生的频率提高。\",\n      \"confusion\": \"我容易把负强化和惩罚混为一谈。\",\n      \"example\": \"系上安全带后提示音停止，之后我上车就系好安全带。\"\n    }\n  ]\n}\n```\n\n可用的教材节名\n\n**教育学基础**\n\n教育及其产生与发展、教育学及其发展脉络、教育研究及其方法、教育与社会发展、教育与人的发展、教育目的的基础知识、我国教育目的的理论与实践、教育制度的理论与实践、义务教育与终身教育、学校与学校文化、教师、学生、师生关系的构建与优化、课程概述、课程开发的模式与过程、课程管理与课程资源、教学及其过程、教学原则与方法、教学组织形式与环节、教学评价与模式、教学设计、德育概述、德育过程、德育原则、德育的途径、方法与模式、班集体与班主任、班级管理、班级活动设计、班级教育力量管理\n\n**心理学基础**\n\n心理学的研究与发展、心理的生理基础、感觉与知觉、记忆、表象与想象、言语与思维、注意、情绪与情感过程、意志过程、人格概述、需要、动机与兴趣、气质与性格、智力与个别差异、人生全程发展概述、学生的认知发展、学生的情绪和情感发展、学生的个性、社会性发展、学生的品德发展\n\n**教育心理学**\n\n教育心理学的基本内涵、教育心理学的发展历程、学习概述、行为主义学习理论、认知主义学习理论、人本主义与建构主义学习理论、学习动机、学习策略、学习迁移、知识的学习、技能的形成、问题解决与创造性培养、教师职业心理、学生心理健康\n\n**教育实践与应用**\n\n教师职业道德概述、教师职业道德的基本原则、范畴及规范、教师职业道德修养、教育政策法规基础知识、现行主要的教育政策及重要规定、现行主要的教育法律法规及重要规定、依法治校、依法执教与教师违法（侵权）行为、新课程改革概述、新课程与教学改革、新课程改革的深化"
+async function copyPrompt(){
+ const box=$('#promptText'),status=$('#promptStatus')
+ try{
+   await navigator.clipboard.writeText(box.value)
+   status.textContent='已复制完整提示词，去学习助手粘贴即可。'
+ }catch{
+   $('#promptDetails').open=true
+   box.focus();box.select();box.setSelectionRange(0,box.value.length)
+   let ok=false
+   try{ok=document.execCommand('copy')}catch{}
+   status.textContent=ok?'已复制完整提示词。':'已选中提示词，请长按选择“复制”。'
+ }
+}
 function dailyInput(){
  staged=null
  const history=Object.keys(S.study||{}).sort().reverse()
- modal('每日学习参考','<p>选择文件或粘贴 JSON，预览确认后才保存。不计入答题次数或正确率。</p>'+btn('fileStudy','选择 JSON 文件','wide')+'<input type="file" hidden id="studyFile" accept=".json,application/json"><textarea id="rawStudy" placeholder="也可以在这里粘贴每日学习 JSON"></textarea>'+go('previewStudy','预览匹配结果')+fold('已保存 · '+history.length+' 天',history.map(k=>btn('viewStudy:'+k,esc(k)+'　'+S.study[k].topics.length+' 项','wide')).join('')||'还没有导入记录',true))
+ modal('每日学习参考','<h3>1　发给学习助手</h3>'+go('copyPrompt','复制每日学习生成提示词')+'<p id="promptStatus" role="status" class="muted">已包含格式示例和 71 节目录，不含个人学习记录。</p><details id="promptDetails"><summary>查看完整提示词</summary><textarea id="promptText" aria-label="每日学习生成提示词" readonly style="height:26vh">'+esc(studyPrompt)+'</textarea></details><h3>2　导入学习助手的回复</h3><p class="muted">预览确认后才保存，不计入答题次数或正确率。</p>'+btn('fileStudy','选择 JSON 文件','wide')+'<input type="file" hidden id="studyFile" accept=".json,application/json"><textarea id="rawStudy" placeholder="也可以在这里粘贴每日学习 JSON"></textarea>'+go('previewStudy','预览匹配结果')+fold('已保存 · '+history.length+' 天 · '+sum(history.map(k=>S.study[k].topics.length))+' 项',history.map(k=>btn('viewStudy:'+k,esc(k)+'　'+S.study[k].topics.length+' 项','wide')).join('')||'还没有导入记录',true))
 }
 function readStudy(raw){
  if(raw.length>200000)throw Error('请使用小于 200 KB 的每日学习文件')
@@ -98,6 +114,17 @@ function readStudy(raw){
  return {section,point,summary,mastery,confusion:field(x.confusion,300),example:field(x.example,300)}
  })
  return {version:1,date,topics:out}
+}
+function seedStudy(state){
+ state.study??={}
+ let added=0
+ for(const item of B.initialStudy||[]){
+   if(Object.hasOwn(state.study,item.date))continue
+   const clean=readStudy(JSON.stringify(item))
+   state.study[clean.date]={...clean,share:false}
+   added++
+ }
+ return added
 }
 function matchStudy(t){
  let n=B.secs.findIndex(x=>x.t===t.section)
@@ -115,7 +142,7 @@ function refs(q){
 }
 function home(){
  let done=attempted(),p=mastery().filter(r=>!r.done),xp=S.log.length*10,week=logs().filter(l=>l.date>=ago(6)),next=bank.find(q=>!done.has(q.id)&&q.l>=3&&p.some(r=>r.q.s===q.s))||bank.find(q=>!done.has(q.id))
- page('home','<div class="hero"><img src="icon.png"><small>SKY　/　大空之炎</small><h1>今天，也向前一步</h1>Lv. '+(1+Math.floor(xp/500))+'　·　连续学习 '+streak()+' 天'+bar(xp%500,500)+'<small>'+xp%500+' / 500 EXP</small></div>'+(run?go('resume','继续上次 · '+(run.i+1)+' / '+run.items.length):'')+progress()+'<div class="grid">'+btn('practice','新题练习 ↗<span>还可练 '+bank.filter(q=>!done.has(q.id)).length+' 题</span>','primary')+btn('review','错题复习 ↗<span>'+p.length+' 道待掌握</span>','second')+'</div><h2>这周的积累</h2>'+card(row('<div><strong class="num">'+week.length+'</strong>答题次数</div>','<div><strong class="num">'+rate(week)+'</strong>正确率</div>'+btn('stats','成长记录 ›','chip')))+btn('dailyInput','每日学习参考　·　导入与查看 ›','wide')+showRecent()+row(btn('stars','我的收藏'),btn('notes','学习笔记'),btn('history','答题历史'))+(S.backup<=ago(7)?go('backup','已有一周未备份 · 导出记录'):'')+'<p class="muted">试用题库 · 自动整理的教材练习尚未逐题校订，遇到疑问可在解析页标记。</p>')
+ page('home','<div class="hero"><img src="icon.png"><small>SKY　/　大空之炎</small><h1>今天，也向前一步</h1>Lv. '+(1+Math.floor(xp/500))+'　·　连续学习 '+streak()+' 天'+bar(xp%500,500)+'<small>'+xp%500+' / 500 EXP</small></div>'+(run?go('resume','继续上次 · '+(run.i+1)+' / '+run.items.length):'')+progress()+'<div class="grid">'+btn('practice','新题练习 ↗<span>还可练 '+bank.filter(q=>!done.has(q.id)).length+' 题</span>','primary')+btn('review','错题复习 ↗<span>'+p.length+' 道待掌握</span>','second')+'</div><h2>这周的积累</h2>'+card(row('<div><strong class="num">'+week.length+'</strong>答题次数</div>','<div><strong class="num">'+rate(week)+'</strong>正确率</div>'+btn('stats','成长记录 ›','chip')))+btn('dailyInput','每日学习参考　·　'+Object.keys(S.study||{}).length+' 天　›','wide')+showRecent()+row(btn('stars','我的收藏'),btn('notes','学习笔记'),btn('history','答题历史'))+(S.backup<=ago(7)?go('backup','已有一周未备份 · 导出记录'):'')+'<p class="muted">试用题库 · 自动整理的教材练习尚未逐题校订，遇到疑问可在解析页标记。</p>')
 }
 
 const checks=(name,opts,chosen=[])=>'<div class="flex">'+opts.map((x,i)=>'<label><input type="checkbox" name="'+name+'" value="'+i+'" '+(chosen.includes(i)?'checked':'')+'>'+esc(x)+'</label>').join('')+'</div>',picked=n=>[...main.querySelectorAll('[name='+n+']:checked')].map(x=>+x.value)
@@ -470,7 +497,7 @@ function list(kind,query=''){
 async function me(){
  let days=await get('days')||[],n=new Date().getDate(),p=mastery(),xs=S.log,sz=await navigator.storage?.estimate?.(),flames=['大空 · 综合','岚 · 攻坚','雨 · 稳定','晴 · 活跃','雷 · 坚持','云 · 自学','雾 · 辨析']
  let badges=[xs.length>=1000,xs.some(l=>l.ok&&Q.get(l.id)?.d===2),S.last?.length>=20&&S.last.filter(x=>right(Q.get(x.id),x.a)).length/S.last.length>=.95,xs.length>0,streak()>=7,B.books.some((_,j)=>{let d=attempted();return bank.filter(q=>sec(q).b===j).every(q=>d.has(q.id))}),p.filter(r=>r.done).length>=100]
- page('me','<h1>我的大空</h1>'+card('Lv. '+(Math.floor(xs.length/50)+1)+'　·　'+xs.length*10+' EXP'+bar(xs.length%50,50)+'<div class="grid">'+flames.map((x,i)=>'<div style="opacity:'+(badges[i]?1:.54)+'"><span style="color:'+['#ff8c36','#ed5662','#588ffd','#dfa718','#42bf94','#b377f7','#44aadb'][i]+'">◆</span> '+x+' '+(badges[i]?'✓':'')+'</div>').join('')+'</div><small>依次达成千题、答对难题、20 题以上正确率达 95%、首次答题、连续七天、刷完一本、掌握百题。</small>')+fold('学习日历 · '+day().slice(0,7),'<div class="cal">'+[...'一二三四五六日'].map(x=>'<b>'+x+'</b>').join('')+'<i></i>'.repeat((new Date(day().slice(0,8)+'01T12:00').getDay()+6)%7)+Array.from({length:n},(_,i)=>'<span class="'+(xs.some(l=>l.date===ago(n-i-1))?'dot':'')+'">'+(i+1)+'</span>').join('')+'</div>',true)+'<div class="grid">'+[['stars','收藏与存疑'],['notes','学习笔记'],['history','答题历史'],['flags','纠错记录'],['goal','每日目标'],['config','AI 服务']].map(([k,v])=>btn(k,v)).join('')+'</div>'+card('当前模型 · '+esc(cfg.alt?cfg.other:cfg.model||'MiniMax-M4')+sel('appearance','主题',theme,localStorage.theme)+'<label><input type="checkbox" id="manual" '+(S.manual?'checked':'')+'>单选、判断也手动提交</label><label><input type="checkbox" id="swipe" '+(S.swipe!==false?'checked':'')+'>左右滑动切题</label>')+fold('存储与备份',('<p>站点占用约 '+((sz?.usage||0)/1048576).toFixed(2)+' MB<br>上次备份提醒基准日 '+S.backup+'</p><small>备份含学习记录、笔记和 AI 对话，不含密钥。请保存到“文件”。</small>')+go('backup','导出压缩备份')+btn('restore','从文件恢复','wide')+btn('roll','恢复更新前的学习记录','wide')+'<input id="file" type="file" hidden><h3>最近 7 个学习日快照</h3>'+days.reverse().map(d=>btn('snap:'+d,d,'wide')).join(''),true)+btn('update','检查网页更新','wide')+btn('lock','锁定题库 · 下次输入密码','wide')+'<small>SKY PROJECT · 试用版 0.2　'+bank.length+' 道练习</small>')
+ page('me','<h1>我的大空</h1>'+card('Lv. '+(Math.floor(xs.length/50)+1)+'　·　'+xs.length*10+' EXP'+bar(xs.length%50,50)+'<div class="grid">'+flames.map((x,i)=>'<div style="opacity:'+(badges[i]?1:.54)+'"><span style="color:'+['#ff8c36','#ed5662','#588ffd','#dfa718','#42bf94','#b377f7','#44aadb'][i]+'">◆</span> '+x+' '+(badges[i]?'✓':'')+'</div>').join('')+'</div><small>依次达成千题、答对难题、20 题以上正确率达 95%、首次答题、连续七天、刷完一本、掌握百题。</small>')+fold('学习日历 · '+day().slice(0,7),'<div class="cal">'+[...'一二三四五六日'].map(x=>'<b>'+x+'</b>').join('')+'<i></i>'.repeat((new Date(day().slice(0,8)+'01T12:00').getDay()+6)%7)+Array.from({length:n},(_,i)=>'<span class="'+(xs.some(l=>l.date===ago(n-i-1))?'dot':'')+'">'+(i+1)+'</span>').join('')+'</div>',true)+'<div class="grid">'+[['stars','收藏与存疑'],['notes','学习笔记'],['history','答题历史'],['flags','纠错记录'],['goal','每日目标'],['config','AI 服务']].map(([k,v])=>btn(k,v)).join('')+'</div>'+card('当前模型 · '+esc(cfg.alt?cfg.other:cfg.model||'MiniMax-M4')+sel('appearance','主题',theme,localStorage.theme)+'<label><input type="checkbox" id="manual" '+(S.manual?'checked':'')+'>单选、判断也手动提交</label><label><input type="checkbox" id="swipe" '+(S.swipe!==false?'checked':'')+'>左右滑动切题</label>')+fold('存储与备份',('<p>站点占用约 '+((sz?.usage||0)/1048576).toFixed(2)+' MB<br>上次备份提醒基准日 '+S.backup+'</p><small>备份含学习记录、笔记和 AI 对话，不含密钥。请保存到“文件”。</small>')+go('backup','导出压缩备份')+btn('restore','从文件恢复','wide')+btn('roll','恢复更新前的学习记录','wide')+'<input id="file" type="file" hidden><h3>最近 7 个学习日快照</h3>'+days.reverse().map(d=>btn('snap:'+d,d,'wide')).join(''),true)+btn('update','检查网页更新','wide')+btn('lock','锁定题库 · 下次输入密码','wide')+'<small>SKY PROJECT · 试用版 0.3　'+bank.length+' 道练习</small>')
 }
 async function backup(){
  let data=await stream(JSON.stringify(S)),a=document.createElement('a')
@@ -487,7 +514,7 @@ async function restore(blob,snap=false){
  if(!Object.values(x.patch||{}).every(v=>Array.isArray(v.a)&&typeof v.e==='string')||x.notes.some(n=>!ids.has(n.id))||x.goal.length!==3||!x.goal.every(Number.isFinite)||!Object.values(x.time).every(Number.isFinite)||!validDate(x.backup)||x.log.some(l=>!validDate(l.date))||x.run&&(!Number.isInteger(x.run.i)||!x.run.items[x.run.i]))throw Error('备份校验失败')
  if(working)throw Error('请等待复习生成结束再恢复');if(!confirm('将替换本机学习进度，请先导出当前记录。确认恢复？'))return
  for(let d of await get('days')||[])await del('snap'+d)
- await put('days',[]);S=x;run=x.run;rebuild();for(let l of S.log)l.ok=right(Q.get(l.id),l.a)
+ await put('days',[]);seedStudy(x);S=x;run=x.run;rebuild();for(let l of S.log)l.ok=right(Q.get(l.id),l.a)
  await save();home();tell('学习记录已恢复')
 }
 
@@ -513,6 +540,7 @@ async function act(cmd){
  let root=dlg.open?dlg:main
  root.querySelectorAll(id==='all'?'[name=sc]':'.'+id).forEach(x=>x.checked=a==='pickall')
  if(dlg.open)schedule();else filter();break}
+ case 'copyPrompt':await copyPrompt();break
  case 'dailyInput':dailyInput();break
  case 'fileStudy':$('#studyFile').click();break
  case 'previewStudy':studyView(readStudy(val('rawStudy')),true);break
@@ -580,7 +608,7 @@ document.onchange=e=>{let x=e.target
 }
 document.onkeydown=e=>{if(e.key==='Enter'&&e.target.id==='pass')act('unlock');if(e.key==='Enter'&&e.target.id==='query')act('find')}
 document.onvisibilitychange=()=>{if(S){if(document.hidden)save();else{snapshot();checkMain()}}}
-function upgrade(){if(S&&!run&&!working&&!dlg.open)modal('发现新版本','<p>0.2 · 新增语音提问、学习参考导入和统计图。支持收起复习任务，优化 AI 回复与选章操作。学习记录保留，建议先导出。</p>'+btn('backup','导出备份')+go('upgrade','确认更新'))}
+function upgrade(){if(S&&!run&&!working&&!dlg.open)modal('发现新版本','<p>0.3 · 可一键复制学习提示词。扩充 71 节练习，新增辨析和材料题。学习记录保留，建议先导出。</p>'+btn('backup','导出备份')+go('upgrade','确认更新'))}
 if('serviceWorker'in navigator){
  let had=!!navigator.serviceWorker.controller
  navigator.serviceWorker.oncontrollerchange=()=>{if(had)location.reload()}
