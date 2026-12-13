@@ -962,13 +962,17 @@ function dash4(){
  let p=makePlan4(),g=L().进度,ext=L().考核.filter(x=>x.日期===day()),n=ext.length
  let attention=unique(p.due.filter(t=>t.point).map(t=>t.point.知识点)).slice(0,3)
  let b=g.最新批次
- return card(row('<b>学习进度　'+esc(batchName(b))+'</b>',btn('archive4','台账 ›','chip'))+'<h3>'+esc(L().批次[b]?.内容)+'</h3><small>'+esc(g.已学至||'')+'　·　接下来 '+esc(g.下次)+'</small>')+
+ const icon=d=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>'
+ const shortcuts='<div class="grid home-actions" role="group" aria-label="学习快捷入口">'+
+ btn('practice','开始新题','second')+go('plan4','生成今日复习')+
+ btn('dailyInput',icon('M12 3v12m-5-5 5 5 5-5M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5')+'导入与交接','shortcut')+
+ btn('review',icon('M6 3h13v18H6a3 3 0 0 1 0-6h13M3 18V6a3 3 0 0 1 3-3m4 4 4 4m0-4-4 4')+'网页错题','shortcut')+'</div>'
+ return shortcuts+card(row('<b>学习进度　'+esc(batchName(b))+'</b>',btn('archive4','台账 ›','chip'))+'<h3>'+esc(L().批次[b]?.内容)+'</h3><small>'+esc(g.已学至||'')+'　·　接下来 '+esc(g.下次)+'</small>')+
  '<h2>今天的安排</h2>'+card(row('<strong>到期 '+p.due.length+' 项</strong>',btn('calendar4','复习日历 ›','chip'))+
  '<div class="skyline">'+[['今日外部考核',n+' 轮'],['推荐练习',p.n+' 题'],['预计用时',p.minutes+' 分']].map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join('')+'</div>'+
  (attention.length?'<p>优先巩固　'+esc(attention.join('、'))+'</p>':'')+
  '<small>'+(L().history.some(x=>x.asof===day())?'今日增量已导入':n?'已有今日考核记录':'今日尚未导入')+' · '+(p.cut.length?'已建议减量，可选全部':'按全部到期任务安排')+'</small>'+
- '<div class="grid">'+btn('practice','开始新题','second')+go('plan4','生成今日复习')+'</div>'+row(btn('dailyInput','导入与交接'),btn('review','网页错题 ›')))+
- (run?go('resume','继续上次 · '+(run.i+1)+' / '+run.items.length):'')
+ (run?go('resume','继续上次 · '+(run.i+1)+' / '+run.items.length):''))
 }
 function calendar4(){
  let {tasks,past}=timeline4()

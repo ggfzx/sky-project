@@ -6,3 +6,11 @@ button,input,select,textarea{font:inherit;color:inherit;border:0;border-radius:1
 .pair{display:flex;gap:6px}.pair .chip{margin:0;padding:7px 9px;min-height:36px}.row>small,.row>b{flex-shrink:0;font-variant-numeric:tabular-nums}.row{flex-wrap:wrap;row-gap:5px}.row>span{flex:1;min-width:5em}.card svg{width:100%;display:block;font-size:11px;fill:var(--low)}.answerLabel{display:block;margin:8px 0 2px;color:var(--accent)}#reply p{white-space:pre-wrap}#jobs button{text-align:center}#ask{font-size:16px}.row>.second,.row>.primary{width:auto;flex:1}.row>label{flex:1}.card .bar{margin-bottom:15px}dialog{overscroll-behavior:contain}output{pointer-events:none}
 
 .skyline,.heat4{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0}.skyline div{padding:10px 3px;text-align:center;border-radius:14px;background:var(--bg)}.skyline b{display:block;font-size:18px}.heat4{grid-template-columns:repeat(4,minmax(0,1fr))}.points{grid-template-columns:repeat(2,minmax(0,1fr))}.hcell{padding:7px 2px;border-radius:11px;border:none!important}.hcell small{display:block;font-size:11px;color:inherit;font-weight:400}.hot{background:#ffe2df;color:#992d36}.cool{background:#d4f4e7;color:#135937}.warm{background:#fff0cb;color:#775010}pre{white-space:pre-wrap;font:13px/1.6 inherit;max-height:45vh;overflow:auto;overflow-wrap:anywhere}.grid .primary{margin:0}.skyline+small{display:block;margin:8px 0}dialog .card{padding:13px}dialog .row button{flex:1}.grid{align-items:stretch}.hero h1{max-width:76%;font-size:22px}
+
+.home-actions{margin:15px 0;gap:9px 10px}
+.home-actions button{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 4px;min-height:50px;text-align:center}
+.home-actions .shortcut{background:var(--card);border:1px solid var(--line);font-size:15px;min-height:46px;padding:9px 4px}
+.home-actions svg{width:20px;height:20px;flex:none;color:var(--accent)}
+.home-actions .shortcut:last-child svg{color:var(--red)}
+.home-actions .shortcut:active{background:var(--tint)}
+@media(max-width:350px){.home-actions button{font-size:15px;gap:5px}.home-actions .shortcut{font-size:14px}}
