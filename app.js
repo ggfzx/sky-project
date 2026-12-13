@@ -421,20 +421,36 @@ async function work(){
 }
 function validQ(x){return x&&typeof x.t==='string'&&x.t.length>4&&Array.isArray(x.o)&&x.o.length>=2&&x.o.length<=6&&unique(x.o).length===x.o.length&&x.o.every(y=>typeof y==='string'&&y.trim())&&Array.isArray(x.a)&&x.a.length>0&&x.a.length<x.o.length&&x.a.every(i=>Number.isInteger(i)&&i>=0&&i<x.o.length)&&unique(x.a).length===x.a.length&&typeof x.e==='string'&&x.e.length>3}
 let mic=null,replyAbort=null
-function stopVoice(){if(mic){let x=mic;mic=null;x.abort()}}
+function stopVoice(cancel=true){
+ if(!mic)return
+ const {r,field,button}=mic
+ mic=null
+ field.removeEventListener('input',editVoice)
+ button.textContent='语音输入'
+ button.setAttribute('aria-pressed','false')
+ // Some mobile engines never deliver end after stop. Keep the visible transcript.
+ if(cancel)try{r.abort()}catch{try{r.stop()}catch{}}
+}
+function editVoice(){stopVoice()}
+window.addEventListener('pagehide',()=>stopVoice())
 function voice(){
- if(mic){mic.stop();return}
- const SR=window.SpeechRecognition||window.webkitSpeechRecognition,field=$('#ask'),button=$('[data-a=voice]')
- const fallback=()=>{field.focus();tell('请使用 iPhone 键盘的麦克风听写，文字可修改后再发送')}
+ if(mic){stopVoice();return}
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition,field=dlg.querySelector('#ask,#reason'),button=dlg.querySelector('[data-a=voice]')
+ if(!field||!button)return
+ const fallback=()=>{field.focus();tell('语音识别不可用，请使用手机键盘的麦克风听写')}
  if(!SR)return fallback()
  try{
- let r=mic=new SR(),base=field.value
+ let r=new SR(),base=field.value
+ mic={r,field,button}
+ field.addEventListener('input',editVoice)
  r.lang='zh-CN';r.continuous=false;r.interimResults=true
- r.onresult=e=>{if(mic===r)field.value=base+Array.from(e.results,x=>x[0].transcript).join('')}
- r.onerror=()=>{if(mic===r)fallback()}
- r.onend=()=>{if(mic===r){mic=null;button.textContent='语音输入'}}
- r.start();button.textContent='正在听 · 点此停止'
- }catch{mic=null;fallback()}
+ r.onresult=e=>{if(mic?.r===r)field.value=base+Array.from(e.results,x=>x[0].transcript).join('')}
+ r.onerror=()=>{if(mic?.r===r){stopVoice();fallback()}}
+ r.onend=()=>{if(mic?.r===r)stopVoice(false)}
+ button.textContent='停止录音'
+ button.setAttribute('aria-pressed','true')
+ r.start()
+ }catch{stopVoice();fallback()}
 }
 let outside=false
 function off(e){let b=dlg.getBoundingClientRect();return e.target===dlg&&(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)}
@@ -471,6 +487,7 @@ async function ask(id){
 }
 let pending
 async function correct(id){
+ stopVoice()
  let q=Q.get(id)
  S.flags[id]=val('reason')||S.flags[id]||'请求核查';save()
  let x=parse(await request(instruction+context(q)+'问题：'+S.flags[id]+'。核查答案与解析，选项和题干不变。只输出JSON {"a":[0],"e":"修订解析与理由"}，索引从0开始。'))
@@ -613,7 +630,7 @@ async function act(cmd){
  case 'offline':offline05();break
  case 'chat':chat(id);break
  case 'note':S.notes.push({id,s:S.chat[id][idx].s});save();tell('已收藏到学习笔记');break
- case 'flag':modal('题目纠错','<textarea id="reason" placeholder="答案、解析、歧义、重复或其他问题">'+esc(S.flags[id])+'</textarea>'+btn('mark:'+id,'只标记')+go('correct:'+id,'发送给 AI 核查'));break
+ case 'flag':modal('题目纠错','<textarea id="reason" placeholder="答案、解析、歧义、重复或其他问题">'+esc(S.flags[id])+'</textarea>'+row(btn('voice','语音输入','active'),btn('mark:'+id,'只标记'))+'<small>语音由设备的语音服务识别，核对文字后再提交。</small>'+go('correct:'+id,'发送给 AI 核查'));break
  case 'mark':S.flags[id]=val('reason')||'待核对';save();close();tell('已记录');break
  case 'accept':if(pending?.id===id){S.patch[id]=pending;delete S.flags[id];rebuild();for(let l of S.log)if(l.id===id)l.ok=right(Q.get(id),l.a);save();close();tab==='quiz'?quiz():detail(id)}break
  case 'config':config();break
@@ -645,7 +662,7 @@ document.onchange=e=>{let x=e.target
  if(x.id==='file'&&x.files[0])restore(x.files[0]).catch(fail)
 }
 document.onkeydown=e=>{if(e.key==='Enter'&&e.target.id==='pass')act('unlock');if(e.key==='Enter'&&e.target.id==='query')act('find')}
-document.onvisibilitychange=()=>{if(S){if(document.hidden)save();else{snapshot();checkMain()}}}
+document.onvisibilitychange=()=>{if(document.hidden)stopVoice();if(S){if(document.hidden)save();else{snapshot();checkMain()}}}
 
 // 0.4 — encrypted baseline + device-owned ledger
 let prior05=new Map()
@@ -1179,7 +1196,7 @@ function analytics4(n){
 }
 
 
-function upgrade(){if(S&&!run&&!working&&!dlg.open)modal('发现新版本','<p>0.6 · 题库复核、分层解析和 AI 设置更新。学习记录保留，建议先导出。</p>'+btn('backup','导出备份')+go('upgrade','确认更新'))}
+function upgrade(){if(S&&!run&&!working&&!dlg.open)modal('发现新版本','<p>0.6.1 · 修复语音停止按钮，题目纠错支持语音输入。学习记录保留，建议先导出。</p>'+btn('backup','导出备份')+go('upgrade','确认更新'))}
 if('serviceWorker'in navigator){
  let had=!!navigator.serviceWorker.controller
  navigator.serviceWorker.oncontrollerchange=()=>{if(had)location.reload()}
